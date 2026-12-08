@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { HealthResponse } from '../../shared/types';
 import type { Theme } from '../hooks/useTheme';
 
@@ -8,7 +9,7 @@ interface AppHeaderProps {
 }
 
 /** Banner with product name, server mode and theme toggle. */
-export function AppHeader({ theme, onToggleTheme, health }: AppHeaderProps) {
+export const AppHeader = memo(function AppHeader({ theme, onToggleTheme, health }: AppHeaderProps) {
   const serverLabel = health
     ? `Server ${health.mode === 'live' ? 'Live AI' : 'Demo'} · v${health.version}`
     : 'Server status unknown';
@@ -64,4 +65,4 @@ export function AppHeader({ theme, onToggleTheme, health }: AppHeaderProps) {
       </div>
     </header>
   );
-}
+});

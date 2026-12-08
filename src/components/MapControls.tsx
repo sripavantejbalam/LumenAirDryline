@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import type { Scenario } from '../../shared/types';
 
 interface MapControlsProps {
@@ -13,7 +14,7 @@ const WIND_STEP_KMH = 5;
 const MAX_WIND_KMH = 150;
 
 /** Keyboard-accessible what-if controls: block/unblock roads and adjust wind, then re-dispatch. */
-export function MapControls({
+export const MapControls = memo(function MapControls({
   scenario,
   blocked,
   windKmh,
@@ -21,7 +22,8 @@ export function MapControls({
   onWindChange,
   onReset,
 }: MapControlsProps) {
-  const nameOf = (id: string) => scenario.nodes.find((n) => n.id === id)?.name ?? id;
+  const names = useMemo(() => new Map(scenario.nodes.map((n) => [n.id, n.name])), [scenario]);
+  const nameOf = (id: string) => names.get(id) ?? id;
   const ceiling = scenario.drone.maxWindKmh;
   const overCeiling = windKmh > ceiling;
   const pct = (v: number) => `${Math.min(100, (v / MAX_WIND_KMH) * 100)}%`;
@@ -110,4 +112,4 @@ export function MapControls({
       </fieldset>
     </div>
   );
-}
+});

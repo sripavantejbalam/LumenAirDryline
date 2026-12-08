@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { MedicalKit, MissionManifest, Scenario } from '../../shared/types';
 import { downloadText, manifestToMarkdown } from '../lib/exportManifest';
 
@@ -73,7 +74,10 @@ function Meter({ value, max, color }: { value: number; max: number; color: strin
 }
 
 /** Mission manifest: telemetry, knapsack allocation, and JSON/Markdown export. */
-export function ManifestPanel({ manifest, scenario }: ManifestPanelProps) {
+export const ManifestPanel = memo(function ManifestPanel({
+  manifest,
+  scenario,
+}: ManifestPanelProps) {
   const nameOf = (id: string) => scenario.nodes.find((n) => n.id === id)?.name ?? id;
   const { truck, drone, allocation } = manifest;
   const droneOk = drone.status === 'ok';
@@ -164,4 +168,4 @@ export function ManifestPanel({ manifest, scenario }: ManifestPanelProps) {
       </div>
     </div>
   );
-}
+});

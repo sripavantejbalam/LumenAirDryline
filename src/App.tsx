@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { LAUNCH_PREP_MIN } from '../shared/core/rendezvous';
 import { getScenario } from '../shared/scenarios';
-import type { Overrides, ScenarioId } from '../shared/types';
+import type { MissionManifest, Overrides, ScenarioId } from '../shared/types';
 import { AppHeader } from './components/AppHeader';
 import { ManifestPanel } from './components/ManifestPanel';
 import { MapControls } from './components/MapControls';
@@ -36,6 +36,29 @@ const freshPlan = (scenarioId: ScenarioId): Plan => ({
   overrides: { blockedEdgeIds: [] },
 });
 
+const withEdgeToggled = (plan: Plan, edgeId: string): Plan => {
+  const ids = plan.overrides.blockedEdgeIds;
+  const blockedEdgeIds = ids.includes(edgeId)
+    ? ids.filter((id) => id !== edgeId)
+    : [...ids, edgeId];
+  return { ...plan, overrides: { ...plan.overrides, blockedEdgeIds } };
+};
+
+function signedDelta(delta: number, upTone: 'ok' | 'error'): Readout['delta'] {
+  if (delta === 0) return undefined;
+  const downTone = upTone === 'ok' ? 'error' : 'ok';
+  return {
+    text: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+    tone: delta > 0 ? upTone : downTone,
+  };
+}
+
+function statusLine(status: string, manifest: MissionManifest | null): string {
+  if (status === 'loading') return 'Swarm dispatching…';
+  if (status !== 'success' || !manifest) return '';
+  return `Mission ${manifest.missionId} ready: ${manifest.deliveryMode}, ETA ${manifest.totalEtaMin ?? 'n/a'} minutes (${manifest.mode} mode).`;
+}
+
 /** MedAir & RoadSync command center. */
 export function App() {
   const { theme, toggle } = useTheme();
@@ -52,84 +75,73 @@ export function App() {
   );
   const windKmh = plan.overrides.windKmh ?? scenario.wind.speedKmh;
 
-  const run = useCallback(
-    (next: Plan) => {
-      setPlan(next);
-      void dispatch({ scenarioId: next.scenarioId, note, mode, overrides: next.overrides });
-    },
-    [dispatch, note, mode],
+  // Every plan change (scenario, what-if edit or an explicit re-dispatch) sends one request with
+  // the latest note and mode. Handlers below only update the plan, so they stay referentially
+  // stable and the memoised map layers and panels skip re-rendering while the operator types.
+  const dispatchPlan = useEffectEvent((next: Plan) => {
+    void dispatch({ scenarioId: next.scenarioId, note, mode, overrides: next.overrides });
+  });
+  useEffect(() => dispatchPlan(plan), [plan]);
+
+  const toggleEdge = useCallback(
+    (edgeId: string) => setPlan((p) => withEdgeToggled(p, edgeId)),
+    [],
   );
+  const changeWind = useCallback(
+    (w: number) => setPlan((p) => ({ ...p, overrides: { ...p.overrides, windKmh: w } })),
+    [],
+  );
+  const resetPlan = useCallback(() => setPlan((p) => freshPlan(p.scenarioId)), []);
+  const changeScenario = useCallback((id: ScenarioId) => setPlan(freshPlan(id)), []);
+  const redispatch = useCallback(() => setPlan((p) => ({ ...p })), []);
 
-  useEffect(() => {
-    void dispatch({ scenarioId: 'monsoon-surge', mode: 'demo' });
-  }, [dispatch]);
-
-  const toggleEdge = (edgeId: string) => {
-    const ids = plan.overrides.blockedEdgeIds;
-    const blockedEdgeIds = ids.includes(edgeId)
-      ? ids.filter((id) => id !== edgeId)
-      : [...ids, edgeId];
-    run({ ...plan, overrides: { ...plan.overrides, blockedEdgeIds } });
-  };
-
-  const statusText =
-    status === 'loading'
-      ? 'Swarm dispatching…'
-      : status === 'success' && manifest
-        ? `Mission ${manifest.missionId} ready: ${manifest.deliveryMode}, ETA ${manifest.totalEtaMin ?? 'n/a'} minutes (${manifest.mode} mode).`
-        : '';
-
-  const nameOf = (id: string) => scenario.nodes.find((n) => n.id === id)?.name ?? id;
+  const nodeNames = useMemo(() => new Map(scenario.nodes.map((n) => [n.id, n.name])), [scenario]);
+  const nameOf = useCallback((id: string) => nodeNames.get(id) ?? id, [nodeNames]);
   const previous = usePreviousPlan(manifest);
-  const diff = manifest && previous ? diffPlans(manifest, previous, nameOf) : null;
+  const diff = useMemo(
+    () => (manifest && previous ? diffPlans(manifest, previous, nameOf) : null),
+    [manifest, previous, nameOf],
+  );
   const geometry = useMemo(() => chartGeometry(scenario), [scenario]);
   const timeline = useMemo(
     () => (manifest ? buildTimeline(manifest, geometry.pt, LAUNCH_PREP_MIN) : null),
     [manifest, geometry],
   );
   const playback = usePlayback(manifest?.missionId ?? null, timeline?.total ?? 0);
+  const manifestScenario = manifest ? getScenario(manifest.scenarioId) : null;
 
-  const handoff = manifest?.rendezvousNodeId ? nameOf(manifest.rendezvousNodeId) : '—';
-  const etaDelta = diff?.etaDelta ?? 0;
-  const payloadDelta = diff?.payloadDeltaKg ?? 0;
-  const readouts: Readout[] = [
-    {
-      label: 'Total ETA',
-      value: manifest?.totalEtaMin == null ? '—' : String(manifest.totalEtaMin),
-      unit: manifest?.totalEtaMin == null ? undefined : 'min',
-      delta:
-        etaDelta !== 0
-          ? {
-              text: `${etaDelta > 0 ? '+' : '−'}${Math.abs(etaDelta)}`,
-              tone: etaDelta > 0 ? 'error' : 'ok',
-            }
+  const readouts = useMemo<Readout[]>(() => {
+    const eta = manifest?.totalEtaMin;
+    return [
+      {
+        label: 'Total ETA',
+        value: eta == null ? '—' : String(eta),
+        unit: eta == null ? undefined : 'min',
+        delta: signedDelta(diff?.etaDelta ?? 0, 'error'),
+      },
+      {
+        label: 'Delivery',
+        value: manifest?.deliveryMode ?? '—',
+        delta: diff?.previousMode
+          ? { text: `was ${diff.previousMode}`, tone: 'accent' }
           : undefined,
-    },
-    {
-      label: 'Delivery',
-      value: manifest?.deliveryMode ?? '—',
-      delta: diff?.previousMode ? { text: `was ${diff.previousMode}`, tone: 'accent' } : undefined,
-    },
-    {
-      label: 'Handoff at',
-      value: handoff,
-      delta: diff?.previousHandoffId
-        ? { text: `was ${nameOf(diff.previousHandoffId)}`, tone: 'accent' }
-        : undefined,
-    },
-    {
-      label: 'Payload',
-      value: manifest ? String(manifest.allocation.totalWeightKg) : '—',
-      unit: manifest ? `/ ${manifest.allocation.capacityKg} kg` : undefined,
-      delta:
-        payloadDelta !== 0
-          ? {
-              text: `${payloadDelta > 0 ? '+' : '−'}${Math.abs(payloadDelta)}`,
-              tone: payloadDelta > 0 ? 'ok' : 'error',
-            }
+      },
+      {
+        label: 'Handoff at',
+        value: manifest?.rendezvousNodeId ? nameOf(manifest.rendezvousNodeId) : '—',
+        delta: diff?.previousHandoffId
+          ? { text: `was ${nameOf(diff.previousHandoffId)}`, tone: 'accent' }
           : undefined,
-    },
-  ];
+      },
+      {
+        label: 'Payload',
+        value: manifest ? String(manifest.allocation.totalWeightKg) : '—',
+        unit: manifest ? `/ ${manifest.allocation.capacityKg} kg` : undefined,
+        delta: signedDelta(diff?.payloadDeltaKg ?? 0, 'ok'),
+      },
+    ];
+  }, [manifest, diff, nameOf]);
+  const statusText = statusLine(status, manifest);
   const busy = status === 'loading';
 
   return (
@@ -153,10 +165,10 @@ export function App() {
             mode={mode}
             liveAvailable={health?.mode === 'live'}
             busy={busy}
-            onScenarioChange={(id) => run(freshPlan(id))}
+            onScenarioChange={changeScenario}
             onNoteChange={setNote}
             onModeChange={setMode}
-            onDispatch={() => run(plan)}
+            onDispatch={redispatch}
           />
         </section>
 
@@ -221,8 +233,8 @@ export function App() {
               blocked={blocked}
               windKmh={windKmh}
               onToggleEdge={toggleEdge}
-              onWindChange={(w) => run({ ...plan, overrides: { ...plan.overrides, windKmh: w } })}
-              onReset={() => run(freshPlan(plan.scenarioId))}
+              onWindChange={changeWind}
+              onReset={resetPlan}
             />
           </section>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:items-start">
@@ -236,8 +248,8 @@ export function App() {
               <h2 id="manifest-heading" className="section-title mb-4">
                 Mission manifest &amp; kit allocation
               </h2>
-              {manifest ? (
-                <ManifestPanel manifest={manifest} scenario={getScenario(manifest.scenarioId)} />
+              {manifest && manifestScenario ? (
+                <ManifestPanel manifest={manifest} scenario={manifestScenario} />
               ) : (
                 <p className="muted text-sm">
                   {busy

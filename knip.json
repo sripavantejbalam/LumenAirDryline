@@ -9,5 +9,10 @@
     "tests/**/*.{ts,tsx}",
     "scripts/**/*.mjs"
   ],
-  "ignoreDependencies": ["tailwindcss", "axe-core"]
+  "ignoreDependencies": [
+    "tailwindcss",
+    "axe-core",
+    "@fontsource-variable/archivo",
+    "@fontsource-variable/source-serif-4"
+  ]
 }

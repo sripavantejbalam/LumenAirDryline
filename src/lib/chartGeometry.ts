@@ -1,4 +1,4 @@
-import type { Coordinate, RoadNode, Scenario } from '../../shared/types';
+import type { Coordinate, Scenario } from '../../shared/types';
 import type { Pt } from './playback';
 import { createProjector } from './projection';
 
@@ -19,6 +19,12 @@ export function chartGeometry(scenario: Scenario): ChartGeometry {
     ...scenario.floodZones.flatMap((z) => z.polygon),
   ];
   const project = createProjector(allPoints, VIEW);
-  const byId = new Map(scenario.nodes.map((n) => [n.id, n]));
-  return { allPoints, project, pt: (id) => project((byId.get(id) as RoadNode).position) };
+  // Node positions are projected once per scenario, not on every lookup.
+  const positions = new Map(scenario.nodes.map((n) => [n.id, project(n.position)]));
+  const pt = (id: string): Pt => {
+    const p = positions.get(id);
+    if (!p) throw new Error(`Unknown road node ${id}`);
+    return p;
+  };
+  return { allPoints, project, pt };
 }

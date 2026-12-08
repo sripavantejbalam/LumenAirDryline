@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { AgentTraceStep } from '../../shared/types';
 
 interface SwarmTraceProps {
@@ -12,7 +13,7 @@ const MODE_LABEL: Record<AgentTraceStep['mode'], string> = {
 };
 
 /** Ordered execution trace of the four swarm agents, drawn as a timeline. */
-export function SwarmTrace({ trace }: SwarmTraceProps) {
+export const SwarmTrace = memo(function SwarmTrace({ trace }: SwarmTraceProps) {
   if (trace.length === 0) {
     return <p className="muted text-sm">Dispatch a mission to see each agent's reasoning here.</p>;
   }
@@ -49,4 +50,4 @@ export function SwarmTrace({ trace }: SwarmTraceProps) {
       ))}
     </ol>
   );
-}
+});

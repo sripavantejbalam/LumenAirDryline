@@ -40,12 +40,19 @@ export function createRateLimiter({
   return {
     allow(key) {
       const t = now();
-      const recent = (hits.get(key) ?? []).filter((ts) => t - ts < windowMs);
+      const recent = hits.get(key) ?? [];
+      // Timestamps are appended in order, so expired ones are always at the front.
+      let expired = 0;
+      while (expired < recent.length && t - (recent[expired] ?? t) >= windowMs) expired += 1;
+      if (expired > 0) recent.splice(0, expired);
       hits.delete(key);
       const allowed = recent.length < maxRequests;
       if (allowed) recent.push(t);
       hits.set(key, recent);
-      if (hits.size > maxKeys) hits.delete(hits.keys().next().value as string);
+      if (hits.size > maxKeys) {
+        const oldest = hits.keys().next();
+        if (!oldest.done) hits.delete(oldest.value);
+      }
       return allowed;
     },
   };

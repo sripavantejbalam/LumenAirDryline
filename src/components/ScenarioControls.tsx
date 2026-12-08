@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { memo, type FormEvent } from 'react';
 import { MAX_NOTE_LENGTH } from '../../shared/constants';
 import { SCENARIOS } from '../../shared/scenarios';
 import type { ScenarioId } from '../../shared/types';
@@ -23,7 +23,7 @@ const MODE_LABEL: Record<DispatchMode, string> = {
 };
 
 /** Scenario presets, operator crisis note and Demo / Live AI toggle. */
-export function ScenarioControls(props: ScenarioControlsProps) {
+export const ScenarioControls = memo(function ScenarioControls(props: ScenarioControlsProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     props.onDispatch();
@@ -104,4 +104,4 @@ export function ScenarioControls(props: ScenarioControlsProps) {
       </button>
     </form>
   );
-}
+});

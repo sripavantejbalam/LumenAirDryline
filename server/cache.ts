@@ -38,8 +38,8 @@ export function createCache<T>({
     set(key, value) {
       store.delete(key);
       store.set(key, { value, expiresAt: now() + ttlMs });
-      while (store.size > maxEntries) {
-        const oldest = store.keys().next().value as string;
+      for (const oldest of store.keys()) {
+        if (store.size <= maxEntries) break;
         store.delete(oldest);
       }
     },

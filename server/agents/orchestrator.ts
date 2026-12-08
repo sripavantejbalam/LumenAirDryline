@@ -62,17 +62,18 @@ function droneLeg({ plan }: CoordinationResult): DroneLeg {
   };
 }
 
+/** Runs every agent's narration loop concurrently; total latency is the slowest agent, not the sum. */
 async function narrate(
   steps: readonly DeterministicStep[],
-  deps: SwarmDeps,
+  client: ModelClient,
+  models: ModelSettings,
   note: string,
 ): Promise<{ result: AgentLoopResult; ms: number }[]> {
   const wrapped = wrapUntrusted(note);
-  const client = deps.client as ModelClient;
   return Promise.all(
     steps.map(async (step) => {
       const start = performance.now();
-      const result = await runAgentLoop(client, deps.models, step.spec, step.result, wrapped);
+      const result = await runAgentLoop(client, models, step.spec, step.result, wrapped);
       return { result, ms: performance.now() - start };
     }),
   );
@@ -93,12 +94,7 @@ export async function runSwarm(
   const fleet = timed(() => planFleet(ctx));
   const broker = timed(() => brokerKits(ctx));
   const coord = timed(() => coordinateRendezvous(ctx, broker.value));
-  const [weatherSpec, fleetSpec, brokerSpec, coordSpec] = AGENT_SPECS as [
-    AgentSpec,
-    AgentSpec,
-    AgentSpec,
-    AgentSpec,
-  ];
+  const [weatherSpec, fleetSpec, brokerSpec, coordSpec] = AGENT_SPECS;
 
   const steps: DeterministicStep[] = [
     {
@@ -127,8 +123,11 @@ export async function runSwarm(
     },
   ];
 
-  const live = request.mode === 'live' && deps.client !== null;
-  const narrations = live ? await narrate(steps, deps, request.note) : null;
+  const liveClient = request.mode === 'live' ? deps.client : null;
+  const live = liveClient !== null;
+  const narrations = liveClient
+    ? await narrate(steps, liveClient, deps.models, request.note)
+    : null;
 
   const trace: AgentTraceStep[] = steps.map((step, i) => {
     const narration = narrations?.[i];

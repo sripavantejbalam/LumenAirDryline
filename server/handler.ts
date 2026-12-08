@@ -1,5 +1,5 @@
 import { DispatchRequestSchema } from '../shared/schemas/mission.js';
-import type { HealthResponse, MissionManifest } from '../shared/types.js';
+import type { DispatchRequest, HealthResponse, MissionManifest } from '../shared/types.js';
 import { createGeminiClient, type ModelClient } from './agents/gemini.js';
 import { runSwarm } from './agents/orchestrator.js';
 import { createCache, type BoundedCache } from './cache.js';
@@ -14,6 +14,24 @@ import {
 } from './security.js';
 
 const APP_VERSION = '1.0.0';
+
+/**
+ * Canonical cache key: field order is fixed and blocked edges are de-duplicated and sorted, so
+ * equivalent what-if requests (e.g. the same roads closed in a different order) share one entry.
+ */
+export function dispatchCacheKey(request: DispatchRequest): string {
+  const { scenarioId, mode, note, overrides } = request;
+  const blocked = [...new Set(overrides.blockedEdgeIds)].sort();
+  return JSON.stringify([scenarioId, mode, note, overrides.windKmh ?? null, blocked]);
+}
+
+function asCached(manifest: MissionManifest): MissionManifest {
+  return {
+    ...manifest,
+    mode: 'cached',
+    trace: manifest.trace.map((t) => ({ ...t, mode: 'cached' as const })),
+  };
+}
 
 interface HandlerResult<T> {
   status: number;
@@ -53,6 +71,21 @@ export function createHandlers(overrides: Partial<HandlerDeps> = {}): Handlers {
     cache: overrides.cache ?? createCache<MissionManifest>({ ttlMs: 60_000, maxEntries: 200 }),
   };
   const client = deps.config.apiKey ? deps.clientFactory(deps.config.apiKey) : null;
+  /** Single-flight: concurrent identical dispatches share one swarm run instead of racing. */
+  const inFlight = new Map<string, Promise<MissionManifest>>();
+
+  const runOnce = (key: string, request: DispatchRequest): Promise<MissionManifest> => {
+    const pending = inFlight.get(key);
+    if (pending) return pending.then(asCached);
+    const run = runSwarm(request, { client, models: deps.config.models })
+      .then((manifest) => {
+        if (manifest.mode !== 'fallback') deps.cache.set(key, manifest);
+        return manifest;
+      })
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, run);
+    return run;
+  };
 
   return {
     health: () => ({
@@ -74,28 +107,16 @@ export function createHandlers(overrides: Partial<HandlerDeps> = {}): Handlers {
       const parsed = DispatchRequestSchema.safeParse(rawBody);
       if (!parsed.success) return fail(400, 'Invalid dispatch request');
 
-      const request = parsed.data;
-      const effectiveMode = client ? request.mode : 'demo';
-      const cacheKey = JSON.stringify({ ...request, mode: effectiveMode });
+      const request: DispatchRequest = {
+        ...parsed.data,
+        mode: client ? parsed.data.mode : 'demo',
+      };
+      const cacheKey = dispatchCacheKey(request);
       const cached = deps.cache.get(cacheKey);
-      if (cached) {
-        return {
-          status: 200,
-          body: {
-            ...cached,
-            mode: 'cached',
-            trace: cached.trace.map((t) => ({ ...t, mode: 'cached' as const })),
-          },
-        };
-      }
+      if (cached) return { status: 200, body: asCached(cached) };
 
       try {
-        const manifest = await runSwarm(
-          { ...request, mode: effectiveMode },
-          { client, models: deps.config.models },
-        );
-        if (manifest.mode !== 'fallback') deps.cache.set(cacheKey, manifest);
-        return { status: 200, body: manifest };
+        return { status: 200, body: await runOnce(cacheKey, request) };
       } catch {
         console.error(`[dispatch] request ${requestId} failed`);
         return fail(500, 'Dispatch failed');

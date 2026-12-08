@@ -8,7 +8,7 @@ export interface AgentSpec {
 }
 
 /** The four specialised swarm agents, each bound to exactly one deterministic tool. */
-export const AGENT_SPECS: readonly AgentSpec[] = [
+export const AGENT_SPECS = [
   {
     name: 'Surface & Aloft Weather Agent',
     tool: 'assess_weather',
@@ -29,7 +29,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     tool: 'coordinate_rendezvous',
     role: 'You confirm the delivery mode, handoff node and final ETA for the mission.',
   },
-];
+] as const satisfies readonly [AgentSpec, AgentSpec, AgentSpec, AgentSpec];
 
 const SHARED_RULES = [
   'You are part of MedAir & RoadSync, a disaster-logistics swarm for flooded regions.',
