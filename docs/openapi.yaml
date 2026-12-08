@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: MedAir & RoadSync API
+  version: 1.0.0
+  description: Multi-agent flood-response logistics swarm. All numeric outputs come from deterministic engines.
+paths:
+  /api/health:
+    get:
+      summary: Liveness and mode
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, mode, version]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  mode: { type: string, enum: [live, demo] }
+                  version: { type: string }
+  /api/dispatch:
+    post:
+      summary: Dispatch the 4-agent swarm for a scenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+      responses:
+        '200':
+          description: Validated mission manifest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionManifest'
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '405': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+components:
+  responses:
+    Error:
+      description: Generic error with correlation id
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+              requestId: { type: string, format: uuid }
+  schemas:
+    DispatchRequest:
+      type: object
+      additionalProperties: false
+      required: [scenarioId]
+      properties:
+        scenarioId:
+          type: string
+          enum: [monsoon-surge, high-wind-abort, dual-clinic-triage]
+        note: { type: string, maxLength: 500, default: '' }
+        mode: { type: string, enum: [demo, live], default: demo }
+        overrides:
+          type: object
+          additionalProperties: false
+          properties:
+            blockedEdgeIds:
+              type: array
+              maxItems: 32
+              items: { type: string, maxLength: 32 }
+            windKmh: { type: number, minimum: 0, maximum: 150 }
+    Kit:
+      type: object
+      properties:
+        sku: { type: string }
+        name: { type: string }
+        weightKg: { type: number }
+        clinicalUrgency: { type: integer }
+        destinationId: { type: string }
+    MissionManifest:
+      type: object
+      required: [missionId, scenarioId, mode, deliveryMode, drone, allocation, briefing, trace]
+      properties:
+        missionId: { type: string }
+        scenarioId: { type: string }
+        generatedAt: { type: string, format: date-time }
+        mode: { type: string, enum: [gemini, fallback, demo, cached] }
+        deliveryMode: { type: string, enum: [hybrid, truck-only, hold] }
+        rendezvousNodeId: { type: [string, 'null'] }
+        totalEtaMin: { type: [number, 'null'] }
+        truck:
+          type: [object, 'null']
+          properties:
+            path: { type: array, items: { type: string } }
+            km: { type: number }
+            etaMin: { type: number }
+            floodRisk: { type: number, minimum: 0, maximum: 1 }
+        drone:
+          type: object
+          properties:
+            status: { type: string, enum: [ok, abort, not-required] }
+            reason: { type: [string, 'null'] }
+            launchNodeId: { type: [string, 'null'] }
+            stops: { type: array, items: { type: string } }
+            km: { type: number }
+            flightMin: { type: number }
+            batteryUsedPct: { type: number }
+            batteryRemainingPct: { type: number }
+            avgGroundSpeedKmh: { type: number }
+        allocation:
+          type: object
+          properties:
+            capacityKg: { type: number }
+            selected: { type: array, items: { $ref: '#/components/schemas/Kit' } }
+            deferred: { type: array, items: { $ref: '#/components/schemas/Kit' } }
+            totalUrgency: { type: number }
+            totalWeightKg: { type: number }
+        briefing: { type: string }
+        trace:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: object
+            properties:
+              agent: { type: string }
+              tool: { type: string }
+              durationMs: { type: number }
+              status: { type: string, enum: [ok, warning, error] }
+              mode: { type: string, enum: [gemini, fallback, demo, cached] }
+              summary: { type: string }
+              note: { type: string }
+              tokens:
+                type: object
+                properties:
+                  input: { type: integer }
+                  output: { type: integer }

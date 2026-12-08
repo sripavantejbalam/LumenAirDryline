@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+.next/
+coverage/
+.env
+.env.*
+!.env.example
+.vercel/
+.agent/
+.agents/
+.shared/
+*.log

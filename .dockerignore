@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.git
+.env
+.env.*
+!.env.example
+.vercel
+.agent
+.agents
+.shared
+*.log
+tests
+docs

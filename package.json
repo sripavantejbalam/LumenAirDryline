@@ -1,0 +1,53 @@
+{
+  "name": "medair-roadsync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MedAir & RoadSync: multi-agent flood-response logistics swarm (PromptWars PS 02).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "deadcode": "knip",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "npm run lint && npx tsc --noEmit && npm run format:check && npm run deadcode && npm run coverage",
+    "start": "tsx server/standalone.ts",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@google/genai": "^3.8.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
+    "eslint": "^10.16.0",
+    "jsdom": "^31.0.1",
+    "knip": "^6.53.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "vitest-axe": "^0.1.0"
+  }
+}

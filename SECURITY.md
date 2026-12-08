@@ -1,0 +1,22 @@
+# Security Policy
+
+## Reporting
+
+Please report vulnerabilities privately through GitHub Security Advisories on this repository. Do not open public issues for security problems.
+
+## Controls
+
+| Threat                     | Control                                                                                                                                                                                                                      | Code                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Secret leakage             | `GEMINI_API_KEY` is read only on the server at request time; no `VITE_*` variables carry secrets, so nothing reaches the client bundle. `.env*` is git-ignored (only `.env.example` is tracked).                             | `server/config.ts`, `.gitignore`                 |
+| Malformed / hostile input  | Strict Zod schemas (`.strict()`, enums, length caps, numeric bounds) validate every request before any logic runs. Unknown keys are rejected.                                                                                | `shared/schemas/mission.ts`, `server/handler.ts` |
+| Oversized payloads         | 4 KB body cap. The Node adapter stops buffering past the cap, short-circuits on an oversized `Content-Length`, and drops the socket past 16× the cap.                                                                        | `server/security.ts`, `server/http.ts`           |
+| Abuse / quota exhaustion   | Per-IP sliding-window rate limiter (20 req/min) with a bounded key table; bounded TTL + LRU response cache (60 s, 200 entries).                                                                                              | `server/security.ts`, `server/cache.ts`          |
+| CSRF / cross-site calls    | Browser requests whose `Origin` host differs from `Host` are rejected with 403.                                                                                                                                              | `isSameOrigin` in `server/security.ts`           |
+| Prompt injection           | The operator note is stripped of control and bidi characters, any attempt to close the delimiter is neutralised, and it is wrapped in `<untrusted_operator_note>` tags. System prompts tell agents to treat it as data only. | `wrapUntrusted`, `server/agents/prompts.ts`      |
+| LLM hallucinated numbers   | Gemini never computes. Routes, ETAs, battery, wind aborts and payloads come from pure engines; the model only narrates, can call only its own tool, and runs for at most 5 turns.                                            | `shared/core/*`, `server/agents/agentLoop.ts`    |
+| Information disclosure     | Errors return a generic message plus a request id. Stack traces and upstream errors are never sent to clients.                                                                                                               | `sanitizedError`, `server/handler.ts`            |
+| Clickjacking / XSS / sniff | Strict CSP (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, HSTS, `Referrer-Policy`, `Permissions-Policy`, COOP. React escapes all rendered text; there is no `dangerouslySetInnerHTML`. | `vercel.json`, `SECURITY_HEADERS`                |
+| Path traversal             | The static file server normalises paths and refuses anything outside `dist/`.                                                                                                                                                | `server/standalone.ts`                           |
+| Supply chain               | `npm audit --audit-level=high` runs in CI; the lockfile is committed; GitHub Actions has read-only `contents` permission.                                                                                                    | `.github/workflows/ci.yml`                       |
+| Container                  | Multi-stage build, production dependencies only, runs as the unprivileged `node` user, with a healthcheck.                                                                                                                   | `Dockerfile`                                     |
