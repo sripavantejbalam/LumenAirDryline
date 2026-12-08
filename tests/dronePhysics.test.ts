@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { groundSpeedKmh, legPerformance, planFlight } from '../shared/core/dronePhysics';
+import { groundSpeedKmh, legPerformance, planFlight } from '@lumenair/core/core/dronePhysics';
 import { calm, drone } from './fixtures';
 
 const launch = { lat: 26.0, lon: 91.0 };

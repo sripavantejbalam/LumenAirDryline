@@ -1,18 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { getScenario } from '../shared/scenarios';
-import type { MissionManifest } from '../shared/types';
-import { chartGeometry } from '../src/lib/chartGeometry';
+import { getScenario } from '@lumenair/core/scenarios';
+import type { MissionManifest } from '@lumenair/core/types';
+import { chartGeometry } from '@lumenair/web/lib/chartGeometry';
 import {
   chartFrame,
   dm,
-  droneLoop,
   edgeKey,
   insidePolygon,
   soundingObstacles,
   soundingSpot,
   truckEdgeKeys,
-} from '../src/lib/chartMath';
+} from '@lumenair/web/lib/chartMath';
+import { droneLoop } from '@lumenair/web/lib/playback';
 
 const square = [
   { x: 0, y: 0 },

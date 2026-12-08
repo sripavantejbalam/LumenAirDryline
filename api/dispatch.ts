@@ -1,5 +1,5 @@
-import { getHandlers } from '../server/handler.js';
-import { clientIpFrom } from '../server/security.js';
+import { getHandlers } from '@lumenair/server/handler';
+import { clientIpFrom } from '@lumenair/server/security';
 import { header, type VercelRequest, type VercelResponse } from './_lib/vercel.js';
 
 function bodyOf(req: VercelRequest): { body: unknown; bytes: number } | null {

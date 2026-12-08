@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { createHandlers } from '../server/handler';
-import { getScenario } from '../shared/scenarios';
-import { App } from '../src/App';
-import { manifestToMarkdown } from '../src/lib/exportManifest';
-import { createProjector } from '../src/lib/projection';
+import { createHandlers } from '@lumenair/server/handler';
+import { getScenario } from '@lumenair/core/scenarios';
+import { App } from '@lumenair/web/App';
+import { manifestToMarkdown } from '@lumenair/web/lib/exportManifest';
+import { createProjector } from '@lumenair/web/lib/projection';
 
 type Body = Record<string, unknown>;
 let requests: Body[] = [];
@@ -38,8 +38,13 @@ function installFetch() {
 
 async function renderReady() {
   const view = render(<App />);
-  await screen.findByText(/Mission MSN-.* ready/);
+  await screen.findByText('South Berm', { selector: 'dd' });
   return view;
+}
+
+function goToPage(name: string) {
+  const nav = screen.getByRole('navigation', { name: 'Pages' });
+  fireEvent.click(within(nav).getByRole('button', { name }));
 }
 
 beforeEach(() => {
@@ -47,6 +52,7 @@ beforeEach(() => {
   dispatchStatus = 200;
   healthOk = true;
   localStorage.clear();
+  window.location.hash = '';
   installFetch();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -58,29 +64,35 @@ describe('command center accessibility', () => {
       'href',
       '#main',
     );
-    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
 
-    await screen.findByText(/Mission MSN-.* ready/);
+    await screen.findByText('South Berm', { selector: 'dd' });
+    goToPage('Tactical Map');
     expect(screen.getByRole('img', { name: /Regional operations map/ })).toBeInTheDocument();
+    goToPage('Agent Pipeline');
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    goToPage('Cargo & Kits');
     expect(screen.getByRole('table', { name: /Loaded kits/ })).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
 
   it('re-dispatches when a road is blocked or wind is raised', async () => {
     await renderReady();
-    const road = screen.getByRole('button', { name: /West Junction – South Levee/ });
+    goToPage('Road Network');
+    const road = screen.getByRole('button', { name: /Westward Fork – South Berm/ });
     expect(road).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(road);
     expect(road).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() =>
       expect(requests.at(-1)).toMatchObject({ overrides: { blockedEdgeIds: ['r4'] } }),
     );
-    expect(await screen.findByText('East Embankment', { selector: 'dd' })).toBeInTheDocument();
+    goToPage('Command Home');
+    expect(await screen.findByText('East Berm', { selector: 'dd' })).toBeInTheDocument();
 
+    goToPage('Road Network');
     fireEvent.click(screen.getByRole('button', { name: '+ 5 km/h' }));
     await waitFor(() => expect(requests.at(-1)).toMatchObject({ overrides: { windKmh: 23 } }));
     expect(screen.getByLabelText('Current wind speed')).toHaveTextContent('23 km/h');
@@ -98,10 +110,14 @@ describe('command center accessibility', () => {
 
   it('switches scenario, mode and note', async () => {
     await renderReady();
-    fireEvent.click(screen.getByRole('radio', { name: /High-Wind Abort/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Gale Stand-down/ }));
+    await waitFor(() => expect(requests.at(-1)).toMatchObject({ scenarioId: 'high-wind-abort' }));
+    goToPage('Tactical Map');
     await screen.findByText(/truck-only, ETA/);
+    goToPage('Cargo & Kits');
     expect(screen.getAllByText(/WIND_LIMIT/).length).toBeGreaterThan(0);
 
+    goToPage('Command Home');
     fireEvent.click(screen.getByRole('radio', { name: 'Live AI (Gemini)' }));
     fireEvent.change(screen.getByLabelText('Operator crisis note'), {
       target: { value: 'Bridge out' },
@@ -119,17 +135,17 @@ describe('command center accessibility', () => {
   });
 
   it('restores a persisted theme', async () => {
-    localStorage.setItem('medair-theme', 'light');
+    localStorage.setItem('lumenair-theme', 'light');
     await renderReady();
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
   it('toggles the theme and persists it', async () => {
     await renderReady();
-    const toggle = screen.getByRole('button', { name: 'Light theme' });
+    const toggle = screen.getByRole('button', { name: 'Light mode' });
     act(() => toggle.click());
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(localStorage.getItem('medair-theme')).toBe('light');
+    expect(localStorage.getItem('lumenair-theme')).toBe('light');
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -141,6 +157,7 @@ describe('command center accessibility', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
     await renderReady();
+    goToPage('Cargo & Kits');
     const manifest = screen.getByRole('region', { name: /Mission manifest/ });
     fireEvent.click(within(manifest).getByRole('button', { name: 'Export JSON' }));
     fireEvent.click(within(manifest).getByRole('button', { name: 'Export Markdown' }));

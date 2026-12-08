@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createCache } from '../server/cache';
-import { readConfig } from '../server/config';
+import { createCache } from '@lumenair/server/cache';
+import { readConfig } from '@lumenair/server/config';
 import {
   clientIpFrom,
   createRateLimiter,
@@ -11,7 +11,7 @@ import {
   newRequestId,
   sanitizedError,
   wrapUntrusted,
-} from '../server/security';
+} from '@lumenair/server/security';
 
 describe('bounded TTL/LRU cache', () => {
   it('expires entries after the TTL', () => {

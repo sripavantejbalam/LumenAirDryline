@@ -1,4 +1,4 @@
-import { getHandlers } from '../server/handler.js';
+import { getHandlers } from '@lumenair/server/handler';
 import type { VercelRequest, VercelResponse } from './_lib/vercel.js';
 
 /** Vercel function: GET /api/health. */

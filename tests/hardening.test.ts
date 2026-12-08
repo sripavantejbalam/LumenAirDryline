@@ -5,10 +5,10 @@ import { join, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import dispatchFn from '../api/dispatch';
 import healthFn from '../api/health';
-import { createHandlers } from '../server/handler';
-import { handleApiRequest, type ApiOptions } from '../server/http';
-import { createRateLimiter, isJsonContentType } from '../server/security';
-import { resolveStatic } from '../server/static';
+import { createHandlers } from '@lumenair/server/handler';
+import { handleApiRequest, type ApiOptions } from '@lumenair/server/http';
+import { createRateLimiter, isJsonContentType } from '@lumenair/server/security';
+import { resolveStatic } from '@lumenair/server/static';
 
 vi.stubEnv('GEMINI_API_KEY', '');
 const valid = { scenarioId: 'monsoon-surge', mode: 'demo' };

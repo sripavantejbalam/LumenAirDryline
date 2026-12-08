@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { createHandlers, getHandlers } from '../server/handler';
-import { createRateLimiter } from '../server/security';
-import { MissionManifestSchema } from '../shared/schemas/mission';
+import { createHandlers, getHandlers } from '@lumenair/server/handler';
+import { createRateLimiter } from '@lumenair/server/security';
+import { MissionManifestSchema } from '@lumenair/core/schemas/mission';
 import { scriptedClient } from './mockModel';
 
 vi.stubEnv('GEMINI_API_KEY', '');

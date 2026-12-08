@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { bearingDeg, haversineKm, round } from '../shared/core/geo';
-import { MinHeap } from '../shared/core/minHeap';
-import { findRoute, isEdgePassable } from '../shared/core/routing';
+import { bearingDeg, haversineKm, round } from '@lumenair/core/core/geo';
+import { MinHeap } from '@lumenair/core/core/minHeap';
+import { findRoute, isEdgePassable } from '@lumenair/core/core/routing';
 import { diamond, edge, truck } from './fixtures';
 
 describe('geo helpers', () => {

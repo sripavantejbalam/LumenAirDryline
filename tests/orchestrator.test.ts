@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_AGENT_TURNS } from '../server/agents/agentLoop';
-import { createGeminiClient, generateWithFallback } from '../server/agents/gemini';
-import { runSwarm } from '../server/agents/orchestrator';
-import { DispatchRequestSchema } from '../shared/schemas/mission';
-import type { DispatchRequestInput } from '../shared/types';
+import { MAX_AGENT_TURNS } from '@lumenair/server/agents/agentLoop';
+import { createGeminiClient, generateWithFallback } from '@lumenair/server/agents/gemini';
+import { runSwarm } from '@lumenair/server/agents/orchestrator';
+import { DispatchRequestSchema } from '@lumenair/core/schemas/mission';
+import type { DispatchRequestInput } from '@lumenair/core/types';
 import { models, reply, scriptedClient } from './mockModel';
 
 const generateContent = vi.fn();
@@ -130,7 +130,7 @@ describe('swarm orchestrator', () => {
     const m = await runSwarm(req({ scenarioId: 'dual-clinic-triage' }), { client: null, models });
     expect(m.drone.stops).toHaveLength(2);
     expect(m.allocation.deferred.length).toBeGreaterThan(0);
-    expect(m.briefing).toContain('Dual-Clinic Triage');
+    expect(m.briefing).toContain('Two-Post Sort');
   });
 });
 

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { allocateKits } from '../shared/core/allocation';
-import { getScenario } from '../shared/scenarios';
-import type { MedicalKit } from '../shared/types';
+import { allocateKits } from '@lumenair/core/core/allocation';
+import { getScenario } from '@lumenair/core/scenarios';
+import type { MedicalKit } from '@lumenair/core/types';
 
 const kit = (sku: string, weightKg: number, clinicalUrgency: number): MedicalKit => ({
   sku,

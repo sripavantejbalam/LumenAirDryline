@@ -1,0 +1,24 @@
+{
+  "name": "@lumenair/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./handler": "./src/presentation/handler.ts",
+    "./http": "./src/presentation/http.ts",
+    "./security": "./src/infrastructure/security.ts",
+    "./static": "./src/infrastructure/static.ts",
+    "./cache": "./src/infrastructure/cache.ts",
+    "./config": "./src/infrastructure/config.ts",
+    "./ports": "./src/application/ports.ts",
+    "./agents/gemini": "./src/infrastructure/gemini.ts",
+    "./agents/*": "./src/application/agents/*.ts"
+  },
+  "scripts": {
+    "start": "tsx src/presentation/standalone.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@lumenair/core": "*"
+  }
+}

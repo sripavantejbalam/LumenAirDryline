@@ -1,6 +1,6 @@
 # Architecture
 
-MedAir & RoadSync splits into three layers with one rule: **every number shown to an operator comes from a pure, deterministic engine.** The LLM only narrates.
+LumenAir & Dryline splits into three layers with one rule: **every number shown to an operator comes from a pure, deterministic engine.** The LLM only narrates.
 
 ```mermaid
 flowchart LR
@@ -25,10 +25,10 @@ flowchart LR
 1. **Adapter.** `api/dispatch.ts` on Vercel, or `server/http.ts` on Node, reads the body (4 KB cap) and the client IP.
 2. **Handler.** `server/handler.ts` runs the body-size, same-origin and rate-limit checks, then Zod validation, then a cache lookup keyed on the normalised request.
 3. **Deterministic swarm.** `server/agents/orchestrator.ts` runs four agent tools in sequence. All of them are pure functions:
-   - **Surface & Aloft Weather Agent** (`assess_weather`): checks wind against the drone's wind ceiling and lists roads closed to trucks.
-   - **Hybrid Fleet Tracker** (`plan_fleet`): runs flood-weighted A* from the depot to every dry perimeter node.
-   - **Medical Kit Broker** (`broker_kits`): exact 0/1 knapsack on the drone payload, maximising clinical urgency.
-   - **Rendezvous Coordinator** (`coordinate_rendezvous`): picks the handoff node with the earliest delivery whose sortie passes every safety gate. If no sortie is safe, it compares a truck-only delivery, re-optimised to truck capacity, against a hold.
+   - **Gale Watch** (`assess_weather`): checks wind against the drone's wind ceiling and lists roads closed to trucks.
+   - **Haul Planner** (`plan_fleet`): runs flood-weighted A* from the depot to every dry perimeter node.
+   - **Kit Sorter** (`broker_kits`): exact 0/1 knapsack on the drone payload, maximising clinical urgency.
+   - **Link Controller** (`coordinate_rendezvous`): picks the handoff node with the earliest delivery whose sortie passes every safety gate. If no sortie is safe, it compares a truck-only delivery, re-optimised to truck capacity, against a hold.
 4. **Narration (live mode only).** The four agents run **in parallel**. Each one is a bounded Gemini tool-calling loop (≤ 5 turns, per-call timeout, primary → fallback model). The model may call only its own tool, and that tool returns the precomputed result. If anything fails, that agent switches to `fallback` mode and keeps the deterministic numbers.
 5. **Manifest.** The result is validated with `MissionManifestSchema`, cached unless it came from a fallback, and returned with a 4-step trace (durations, mode, token usage).
 

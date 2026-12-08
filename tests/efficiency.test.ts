@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { createHandlers, dispatchCacheKey } from '../server/handler';
-import { createRateLimiter } from '../server/security';
-import { allocateKits } from '../shared/core/allocation';
-import { findRoute } from '../shared/core/routing';
-import { DispatchRequestSchema } from '../shared/schemas/mission';
-import { getScenario } from '../shared/scenarios';
-import type { MedicalKit, MissionManifest } from '../shared/types';
+import { createHandlers, dispatchCacheKey } from '@lumenair/server/handler';
+import { createRateLimiter } from '@lumenair/server/security';
+import { allocateKits } from '@lumenair/core/core/allocation';
+import { findRoute } from '@lumenair/core/core/routing';
+import { DispatchRequestSchema } from '@lumenair/core/schemas/mission';
+import { getScenario } from '@lumenair/core/scenarios';
+import type { MedicalKit, MissionManifest } from '@lumenair/core/types';
 
 vi.stubEnv('GEMINI_API_KEY', '');
 const ctx = (ip: string) => ({ ip, bodyBytes: 64 });

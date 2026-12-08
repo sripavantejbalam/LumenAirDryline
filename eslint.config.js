@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'coverage/**', 'node_modules/**', '.vercel/**'],
+    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/.vercel/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked.map((config) => ({
@@ -24,10 +24,14 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
+      'no-nested-ternary': 'error',
+      complexity: ['error', 12],
+      'max-depth': ['error', 4],
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['apps/web/src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },

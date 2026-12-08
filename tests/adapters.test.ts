@@ -5,8 +5,8 @@ import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import dispatchFn from '../api/dispatch';
 import healthFn from '../api/health';
-import { createHandlers } from '../server/handler';
-import { handleApiRequest, readBody } from '../server/http';
+import { createHandlers } from '@lumenair/server/handler';
+import { handleApiRequest, readBody } from '@lumenair/server/http';
 
 vi.stubEnv('GEMINI_API_KEY', '');
 const valid = { scenarioId: 'monsoon-surge', mode: 'demo' };

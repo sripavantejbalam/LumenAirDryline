@@ -1,8 +1,8 @@
-# MedAir & RoadSync
+# LumenAir & Dryline
 
 **Autonomous Emergency Response & Supply Chain Logistics Swarm (PromptWars PS 02)**
 
-During a monsoon flood, roads go under water and clinics are cut off. MedAir & RoadSync coordinates a hybrid fleet of trucks and drones:
+During a monsoon flood, roads go under water and clinics are cut off. LumenAir & Dryline coordinates a hybrid fleet of trucks and drones:
 
 - Trucks follow a **flood-weighted A\*** route to a **dry perimeter**.
 - There they hand off to a drone that respects **wind-vector physics** and a **hard 20 % battery reserve**.
@@ -15,7 +15,7 @@ A four-agent Gemini swarm explains each decision. Every number comes from determ
 ## Features
 
 - **Three one-click crises:**
-  - `monsoon-surge`: the river crossing is flooded, so the truck hands off to a drone at the South Levee.
+  - `monsoon-surge`: Ford Bend is flooded, so the truck hands off to a drone at the South Berm.
   - `high-wind-abort`: a 55 km/h squall exceeds the 45 km/h drone ceiling, so the drone aborts and the truck fords receding water.
   - `dual-clinic-triage`: 11.3 kg of requests compete for one 5 kg sortie to two clinics.
 - **Live what-if map.** A pure-SVG operations map with keyboard-accessible toggles for every road and ±5 km/h wind. Each change re-dispatches the swarm.
@@ -29,10 +29,10 @@ A four-agent Gemini swarm explains each decision. Every number comes from determ
 flowchart LR
   UI["React + SVG command center"] -->|POST /api/dispatch| H["Handler: 4KB cap → same-origin → rate limit → Zod → LRU cache"]
   H --> O["Orchestrator"]
-  O --> W["Weather Agent<br/>assess_weather"]
-  O --> F["Fleet Tracker<br/>plan_fleet"]
-  O --> K["Kit Broker<br/>broker_kits"]
-  O --> R["Rendezvous Coordinator<br/>coordinate_rendezvous"]
+  O --> W["Gale Watch<br/>assess_weather"]
+  O --> F["Haul Planner<br/>plan_fleet"]
+  O --> K["Kit Sorter<br/>broker_kits"]
+  O --> R["Link Controller<br/>coordinate_rendezvous"]
   W & F & K & R --> CORE["shared/core: A* · drone physics · rendezvous · knapsack"]
   O -. live mode, parallel, ≤5 turns .-> GEM["Gemini 2.5 Flash-Lite → Flash fallback"]
 ```
@@ -54,29 +54,29 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/openapi.yaml
 
 ## Evaluation criteria → evidence
 
-| Criterion             | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Security**          | Strict Zod with `.strict()` (`shared/schemas/mission.ts`); 4 KB cap, JSON-only `Content-Type` (415, closes form-post CSRF), same-origin check, sliding-window rate limit keyed on the socket address unless `TRUST_PROXY=1`, prompt-injection wrapper and sanitised errors (`server/security.ts`); traversal-safe static serving with correct MIME types (`server/static.ts`); CSP/HSTS headers (`vercel.json`); server-only key (`server/config.ts`); CodeQL `security-extended`, `npm audit` and Dependabot in CI. See [SECURITY.md](SECURITY.md).                                                                                                            |
-| **Efficiency**        | A\* on a binary heap with a per-graph node index and memoised heuristic, O((V+E) log V) (`shared/core/routing.ts`); rolling-row O(n·C) knapsack with a bit-per-cell decision table (`shared/core/allocation.ts`); single-flight de-duplication of concurrent identical dispatches plus a canonical-key TTL+LRU cache (`server/handler.ts`, `server/cache.ts`); the four Gemini agents run in parallel on `flash-lite` with a 256-token cap; the map is split into memoised layers so a playback tick re-renders only the vehicle markers (`src/components/opsMap/`); Latin-only variable fonts (3 font files instead of 14); Zod kept out of the client bundle. |
-| **Accessibility**     | Landmarks, skip link, labelled fieldsets and radios, `aria-pressed` toggles, `aria-live` status, `role="alert"` errors, SVG `<title>/<desc>`, captioned tables, visible focus rings, AA-contrast tokens in both themes, `prefers-reduced-motion` (`src/styles/index.css`). Axe: 0 violations (`tests/ui-a11y.test.tsx`).                                                                                                                                                                                                                                                                                                                                        |
-| **Testing**           | 71 Vitest tests in 9 files covering engines, security, orchestrator (mocked Gemini), API and adapters, UI + axe. Coverage gate is 90 % on every metric (`vitest.config.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Code quality**      | TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`; typed ESLint, Prettier, knip dead-code check; every source file under 200 lines; CI runs all of these (`.github/workflows/ci.yml`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Problem alignment** | Flood-aware ground routing, wind-aware drone physics, dry-perimeter rendezvous and clinical triage map directly onto PS 02's emergency supply-chain swarm.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Google tech**       | `@google/genai` SDK with Gemini 2.5 Flash-Lite (primary) and 2.5 Flash (fallback), function calling, per-call `AbortSignal` timeout (`server/agents/gemini.ts`); Dockerfile ready for Cloud Run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Criterion             | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Security**          | Strict Zod with `.strict()` (`shared/schemas/mission.ts`); 4 KB cap, JSON-only `Content-Type` (415, closes form-post CSRF), same-origin check, sliding-window rate limit keyed on the socket address unless `TRUST_PROXY=1`, prompt-injection wrapper and sanitised errors (`server/security.ts`); traversal-safe static serving with correct MIME types (`server/static.ts`); CSP/HSTS headers (`vercel.json`); server-only key (`server/config.ts`); CodeQL `security-extended`, `npm audit` and Dependabot in CI. See [SECURITY.md](SECURITY.md).                                                                                             |
+| **Efficiency**        | A\* on a binary heap with a per-graph node index and memoised heuristic, O((V+E) log V) (`shared/core/routing.ts`); rolling-row O(n·C) knapsack with a bit-per-cell decision table (`shared/core/allocation.ts`); single-flight de-duplication of concurrent identical dispatches plus a canonical-key TTL+LRU cache (`server/handler.ts`, `server/cache.ts`); the four Gemini agents run in parallel on `flash-lite` with a 256-token cap; the map is split into memoised layers so a playback tick re-renders only the vehicle markers (`src/components/opsMap/`); Latin-only Inter variable (1 font file); Zod kept out of the client bundle. |
+| **Accessibility**     | Landmarks, skip link, labelled fieldsets and radios, `aria-pressed` toggles, `aria-live` status, `role="alert"` errors, SVG `<title>/<desc>`, captioned tables, visible focus rings, AA-contrast tokens in both themes, `prefers-reduced-motion` (`src/styles/index.css`). Axe: 0 violations (`tests/ui-a11y.test.tsx`).                                                                                                                                                                                                                                                                                                                         |
+| **Testing**           | 118 Vitest tests in 18 files covering engines, security, orchestrator (mocked Gemini), API and adapters, UI + axe. Coverage gate is 90 % on every metric (`vitest.config.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Code quality**      | TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`; ESLint enforces a 200-line cap, cyclomatic complexity ≤ 12, nesting depth ≤ 4 and no nested ternaries; Prettier; knip; CI runs all of these (`.github/workflows/ci.yml`).                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Problem alignment** | Flood-aware ground routing, wind-aware drone physics, dry-perimeter rendezvous and clinical triage map directly onto PS 02's emergency supply-chain swarm.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Google tech**       | `@google/genai` SDK with Gemini 2.5 Flash-Lite (primary) and 2.5 Flash (fallback), function calling, per-call `AbortSignal` timeout (`server/agents/gemini.ts`); Dockerfile ready for Cloud Run.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Measured results (local run, Node 24, Windows)
 
-| Check                                        | Result                                                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `npx tsc --noEmit`                           | 0 errors                                                                                        |
-| `npm run lint`                               | 0 problems                                                                                      |
-| `npm run format:check`                       | All files formatted                                                                             |
-| `npm run coverage`                           | **71/71 tests passed** · statements 99.34 % · branches 91.4 % · functions 99.51 % · lines 100 % |
-| Axe (initial, after dispatch, error state)   | 0 violations                                                                                    |
-| `npm run build`                              | JS 240.9 kB (76.1 kB gzip) · CSS 10.8 kB (3.3 kB gzip)                                          |
-| `npm audit`                                  | found 0 vulnerabilities                                                                         |
-| `node scripts/smoke.mjs` (local prod server) | 8/8 checks passed                                                                               |
-| Tracked source size                          | ~0.36 MB across 75 files (repo limit 10 MB)                                                     |
+| Check                                        | Result                                                                                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                           | 0 errors                                                                                           |
+| `npm run lint`                               | 0 problems                                                                                         |
+| `npm run format:check`                       | All files formatted                                                                                |
+| `npm run coverage`                           | **118/118 tests passed** · statements 99.19 % · branches 94.24 % · functions 99.72 % · lines 100 % |
+| Axe (initial, after dispatch, error state)   | 0 violations                                                                                       |
+| `npm run build`                              | JS 240.9 kB (76.1 kB gzip) · CSS 10.8 kB (3.3 kB gzip)                                             |
+| `npm audit`                                  | found 0 vulnerabilities                                                                            |
+| `node scripts/smoke.mjs` (local prod server) | 8/8 checks passed                                                                                  |
+| Tracked source size                          | ~0.36 MB across 75 files (repo limit 10 MB)                                                        |
 
 `npm run deadcode` (knip) could not run on the development machine because Windows Application Control blocks its native parser binary. CI runs it on Linux.
 
@@ -93,7 +93,7 @@ npm run smoke -- http://127.0.0.1:8080
 
 ## Deploy
 
-- **Google Cloud Run:** `gcloud run deploy medair-roadsync --source . --set-env-vars GEMINI_API_KEY=...` (uses the `Dockerfile` and listens on `$PORT`).
+- **Google Cloud Run:** `gcloud run deploy lumenair-dryline --source . --set-env-vars GEMINI_API_KEY=...` (uses the `Dockerfile` and listens on `$PORT`).
 - **Vercel:** import the repo (framework: Vite). The functions are `api/dispatch.ts` and `api/health.ts`. Set `GEMINI_API_KEY` in Project → Environment Variables.
 
 Verify any deployment with `node scripts/smoke.mjs <url>`; it checks health, security headers, a demo dispatch and input validation.

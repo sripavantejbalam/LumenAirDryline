@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: MedAir & RoadSync API
+  title: LumenAir & Dryline API
   version: 1.0.0
   description: Multi-agent flood-response logistics swarm. All numeric outputs come from deterministic engines.
 paths:

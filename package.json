@@ -1,28 +1,33 @@
 {
-  "name": "medair-roadsync",
+  "name": "lumenair-dryline",
   "version": "1.0.0",
   "private": true,
-  "description": "MedAir & RoadSync: multi-agent flood-response logistics swarm (PromptWars PS 02).",
+  "description": "LumenAir & Dryline: multi-agent flood-response logistics swarm (PromptWars PS 02).",
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm --workspace=@lumenair/web run dev",
+    "build": "tsc --noEmit && npm --workspace=@lumenair/web run build",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "deadcode": "knip",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "check": "npm run lint && npx tsc --noEmit && npm run format:check && npm run deadcode && npm run coverage",
-    "start": "tsx server/standalone.ts",
+    "start": "tsx apps/server/src/presentation/standalone.ts",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource-variable/inter": "^5.3.1",
     "@google/genai": "^3.8.0",
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

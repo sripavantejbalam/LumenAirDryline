@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useTheme } from '../src/hooks/useTheme';
+import { useTheme } from '@lumenair/web/hooks/useTheme';
 
 describe('useTheme', () => {
   afterEach(() => {
@@ -9,11 +9,11 @@ describe('useTheme', () => {
   });
 
   it('restores and persists the chosen theme', () => {
-    window.localStorage.setItem('medair-theme', 'light');
+    window.localStorage.setItem('lumenair-theme', 'light');
     const { result } = renderHook(() => useTheme());
     expect(result.current.theme).toBe('light');
     act(() => result.current.toggle());
-    expect(window.localStorage.getItem('medair-theme')).toBe('dark');
+    expect(window.localStorage.getItem('lumenair-theme')).toBe('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 

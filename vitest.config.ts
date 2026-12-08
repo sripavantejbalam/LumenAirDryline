@@ -12,8 +12,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'text-summary', 'lcov'],
-      include: ['shared/**/*.ts', 'server/**/*.ts', 'src/**/*.{ts,tsx}', 'api/**/*.ts'],
-      exclude: ['src/main.tsx', 'server/standalone.ts', '**/*.d.ts'],
+      include: [
+        'packages/core/src/**/*.ts',
+        'apps/server/src/**/*.ts',
+        'apps/web/src/**/*.{ts,tsx}',
+        'api/**/*.ts',
+      ],
+      exclude: ['apps/web/src/main.tsx', 'apps/server/src/presentation/standalone.ts', '**/*.d.ts'],
       thresholds: {
         lines: 90,
         functions: 90,

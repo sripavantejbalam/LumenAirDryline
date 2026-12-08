@@ -5,8 +5,8 @@ import {
   orderStops,
   selectRendezvous,
   type RendezvousInput,
-} from '../shared/core/rendezvous';
-import { getScenario, resolveScenario, SCENARIOS } from '../shared/scenarios';
+} from '@lumenair/core/core/rendezvous';
+import { getScenario, resolveScenario, SCENARIOS } from '@lumenair/core/scenarios';
 import { calm, drone, edge, node, truck } from './fixtures';
 
 function inputFor(

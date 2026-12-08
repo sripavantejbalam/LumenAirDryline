@@ -5,12 +5,12 @@ import {
   coordinatorSummary,
   fleetSummary,
   weatherSummary,
-} from '../server/agents/narrative';
-import type { CoordinationResult } from '../server/agents/tools';
-import { selectRendezvous, type RendezvousPlan } from '../shared/core/rendezvous';
-import { getScenario } from '../shared/scenarios';
-import type { Allocation } from '../shared/types';
-import { phaseAt, positionAt, trailAt, type Track } from '../src/lib/playback';
+} from '@lumenair/server/agents/narrative';
+import type { CoordinationResult } from '@lumenair/server/agents/tools';
+import { selectRendezvous, type RendezvousPlan } from '@lumenair/core/core/rendezvous';
+import { getScenario } from '@lumenair/core/scenarios';
+import type { Allocation } from '@lumenair/core/types';
+import { phaseAt, positionAt, trailAt, type Track } from '@lumenair/web/lib/playback';
 import { calm, drone, edge, node, truck } from './fixtures';
 
 const scenario = getScenario('monsoon-surge');

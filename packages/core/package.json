@@ -1,0 +1,17 @@
+{
+  "name": "@lumenair/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": "./src/domain/types.ts",
+    "./constants": "./src/domain/constants.ts",
+    "./scenarios": "./src/domain/scenarios/index.ts",
+    "./scenarios/*": "./src/domain/scenarios/*.ts",
+    "./schemas/*": "./src/domain/schemas/*.ts",
+    "./core/*": "./src/domain/services/*.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

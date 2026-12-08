@@ -1,4 +1,4 @@
-import type { Drone, RoadEdge, RoadNode, Truck, Wind } from '../shared/types';
+import type { Drone, RoadEdge, RoadNode, Truck, Wind } from '@lumenair/core/types';
 
 export const truck: Truck = { id: 'T', speedKmh: 40, maxWadingDepthM: 0.5, maxPayloadKg: 800 };
 

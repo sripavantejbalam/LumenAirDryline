@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest';
-import type { ModelClient, ModelReply, ModelRequest } from '../server/agents/gemini';
+import type { ModelClient, ModelReply, ModelRequest } from '@lumenair/server/agents/gemini';
 
 export const reply = (partial: Partial<ModelReply>): ModelReply => ({
   text: '',
