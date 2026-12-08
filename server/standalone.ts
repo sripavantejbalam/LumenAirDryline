@@ -1,41 +1,40 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { join } from 'node:path';
 import { getHandlers } from './handler.js';
 import { handleApiRequest } from './http.js';
 import { SECURITY_HEADERS } from './security.js';
+import { resolveStatic } from './static.js';
 
 const PORT = Number(process.env.PORT ?? '8080');
 const DIST_DIR = join(process.cwd(), 'dist');
-
-const MIME_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-};
+/** Set TRUST_PROXY=1 only when running behind a reverse proxy that overwrites X-Forwarded-For. */
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
 const server = createServer((req, res) => {
   void (async () => {
     try {
-      if (await handleApiRequest(req, res, getHandlers())) return;
-      const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
-      const relative = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const filePath = normalize(join(DIST_DIR, relative));
-      if (!filePath.startsWith(DIST_DIR + sep)) {
-        res.writeHead(403, SECURITY_HEADERS).end('Forbidden');
+      if (await handleApiRequest(req, res, getHandlers(), { trustProxy: TRUST_PROXY })) return;
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET, HEAD' }).end();
         return;
       }
-      const isAsset = filePath.includes(`${sep}assets${sep}`);
-      const content = await readFile(filePath).catch(() => readFile(join(DIST_DIR, 'index.html')));
-      const type = MIME_TYPES[extname(filePath)] ?? 'text/html; charset=utf-8';
+      const target = resolveStatic(req.url, DIST_DIR);
+      if (target.kind === 'error') {
+        res.writeHead(target.status, SECURITY_HEADERS).end();
+        return;
+      }
+      const content = await readFile(target.filePath).catch(() => null);
+      if (!content) {
+        res.writeHead(404, SECURITY_HEADERS).end('Not found');
+        return;
+      }
       res.writeHead(200, {
         ...SECURITY_HEADERS,
-        'Content-Type': type,
-        'Cache-Control': isAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+        'Content-Type': target.contentType,
+        'Cache-Control': target.cacheControl,
       });
-      res.end(content);
+      res.end(req.method === 'HEAD' ? undefined : content);
     } catch {
       if (!res.headersSent) res.writeHead(500, SECURITY_HEADERS);
       res.end();

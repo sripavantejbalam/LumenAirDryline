@@ -5,11 +5,22 @@ import { MAX_BODY_BYTES, SECURITY_HEADERS, clientIpFrom } from './security.js';
 /** Oversized bodies are drained up to this multiple of the cap, then the socket is dropped. */
 const DRAIN_FACTOR = 16;
 
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
+export interface ApiOptions {
+  /** Trust X-Forwarded-For for rate limiting; enable only behind a proxy that sets it. */
+  trustProxy?: boolean;
+}
+
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  extraHeaders: Record<string, string> = {},
+): void {
   res.writeHead(status, {
     ...SECURITY_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(JSON.stringify(body));
 }
@@ -46,10 +57,11 @@ export async function handleApiRequest(
   req: IncomingMessage,
   res: ServerResponse,
   handlers: Handlers,
+  { trustProxy = false }: ApiOptions = {},
 ): Promise<boolean> {
   const path = (req.url ?? '/').split('?')[0];
   if (path === '/api/health' || path === '/healthz') {
-    if (req.method !== 'GET') sendJson(res, 405, { error: 'Method not allowed' });
+    if (req.method !== 'GET') sendJson(res, 405, { error: 'Method not allowed' }, { Allow: 'GET' });
     else {
       const result = handlers.health();
       sendJson(res, result.status, result.body);
@@ -58,11 +70,12 @@ export async function handleApiRequest(
   }
   if (path !== '/api/dispatch') return false;
   if (req.method !== 'POST') {
-    sendJson(res, 405, { error: 'Method not allowed' });
+    sendJson(res, 405, { error: 'Method not allowed' }, { Allow: 'POST' });
     return true;
   }
 
-  const ip = clientIpFrom(req.headers['x-forwarded-for'], req.socket.remoteAddress ?? 'unknown');
+  const socketIp = req.socket.remoteAddress ?? 'unknown';
+  const ip = trustProxy ? clientIpFrom(req.headers['x-forwarded-for'], socketIp) : socketIp;
   const raw = await readBody(req);
   let body: unknown = {};
   if (raw === null) body = undefined;
@@ -79,6 +92,7 @@ export async function handleApiRequest(
     bodyBytes: raw === null ? Infinity : Buffer.byteLength(raw),
     origin: req.headers.origin,
     host: req.headers.host,
+    contentType: req.headers['content-type'],
   });
   sendJson(res, result.status, result.body);
   return true;

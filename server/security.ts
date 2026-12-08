@@ -90,6 +90,17 @@ export function isSameOrigin(origin: string | undefined, host: string | undefine
   }
 }
 
+/**
+ * True when the Content-Type is JSON or absent (non-browser clients). Browsers can send
+ * `text/plain`, `multipart/form-data` and `application/x-www-form-urlencoded` cross-site without a
+ * CORS preflight, so rejecting them closes that CSRF path.
+ */
+export function isJsonContentType(contentType: string | undefined): boolean {
+  if (contentType === undefined) return true;
+  const mediaType = contentType.split(';')[0]?.trim().toLowerCase();
+  return mediaType === 'application/json';
+}
+
 /** Generates a correlation id for logs and client-visible errors. */
 export function newRequestId(): string {
   return randomUUID();
@@ -103,7 +114,11 @@ export function sanitizedError(
   return { error: message, requestId };
 }
 
-/** Extracts the first client IP from X-Forwarded-For, falling back to the socket address. */
+/**
+ * Extracts the first client IP from X-Forwarded-For, falling back to the socket address.
+ * Only call this behind a proxy that overwrites the header (Vercel does, or TRUST_PROXY=1);
+ * otherwise clients could rotate fake IPs to dodge the rate limiter.
+ */
 export function clientIpFrom(forwarded: string | string[] | undefined, fallback: string): string {
   const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   const first = raw?.split(',')[0]?.trim();

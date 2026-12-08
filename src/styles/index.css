@@ -707,6 +707,43 @@ code,
   }
 }
 
+/*
+ * Windows High Contrast / forced colours: the chart paints with custom properties that the
+ * browser would otherwise flatten, so map them onto system colours the user chose.
+ */
+@media (forced-colors: active) {
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'] {
+    --bg: Canvas;
+    --sheet: Canvas;
+    --sheet-2: Canvas;
+    --land: Canvas;
+    --land-edge: GrayText;
+    --rule: GrayText;
+    --rule-strong: CanvasText;
+    --ink: CanvasText;
+    --muted: CanvasText;
+    --road: CanvasText;
+    --water: Canvas;
+    --water-ink: LinkText;
+    --magenta: Highlight;
+    --amber: LinkText;
+    --hazard: Mark;
+    --ok: CanvasText;
+    --warn: CanvasText;
+    --focus: Highlight;
+    --primary: ButtonText;
+    --primary-ink: ButtonFace;
+  }
+  .chart-svg {
+    forced-color-adjust: none;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
 /* ---------- Chart interaction ---------- */
 
 .chart-scroll {

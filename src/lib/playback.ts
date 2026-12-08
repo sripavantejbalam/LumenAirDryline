@@ -24,12 +24,13 @@ export interface Timeline {
 
 function makeTrack(ids: string[], pt: (id: string) => Pt, start: number, end: number): Track {
   const points = ids.map(pt);
-  const cum = [0];
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1] as Pt;
-    const b = points[i] as Pt;
-    cum.push((cum[i - 1] as number) + Math.hypot(b.x - a.x, b.y - a.y));
-  }
+  const cum: number[] = [];
+  let length = 0;
+  points.forEach((p, i) => {
+    const prev = points[i - 1];
+    if (prev) length += Math.hypot(p.x - prev.x, p.y - prev.y);
+    cum.push(length);
+  });
   return { ids, points, cum, start, end };
 }
 
@@ -67,19 +68,20 @@ function progress(track: Track, t: number): number {
 
 /** Index of the segment the vehicle is on, and the point it has reached. */
 function locate(track: Track, t: number): { segment: number; point: Pt } {
-  const total = track.cum[track.cum.length - 1] as number;
-  const dist = progress(track, t) * total;
-  for (let i = 1; i < track.points.length; i++) {
-    const c0 = track.cum[i - 1] as number;
-    const c1 = track.cum[i] as number;
-    if (dist <= c1 || i === track.points.length - 1) {
-      const a = track.points[i - 1] as Pt;
-      const b = track.points[i] as Pt;
+  const { points, cum } = track;
+  const dist = progress(track, t) * (cum.at(-1) ?? 0);
+  const lastIndex = points.length - 1;
+  for (let i = 1; i <= lastIndex; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const c0 = cum[i - 1] ?? 0;
+    const c1 = cum[i] ?? 0;
+    if (a && b && (dist <= c1 || i === lastIndex)) {
       const f = c1 > c0 ? Math.min(1, (dist - c0) / (c1 - c0)) : 1;
       return { segment: i - 1, point: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } };
     }
   }
-  return { segment: 0, point: track.points[0] as Pt };
+  return { segment: 0, point: points[0] ?? { x: 0, y: 0 } };
 }
 
 /** Where a vehicle is at mission time `t` (parked at either end outside its window). */
@@ -104,15 +106,15 @@ export function batteryAt(manifest: MissionManifest, timeline: Timeline, t: numb
 /** Plain-language description of what is happening at mission time `t`. */
 export function phaseAt(timeline: Timeline, t: number, nameOf: (id: string) => string): string {
   const { truck, drone } = timeline;
-  const truckDest = nameOf(truck.ids[truck.ids.length - 1] as string);
+  const truckDest = nameOf(truck.ids.at(-1) ?? '');
   if (t < truck.end) return `Truck driving to ${truckDest}`;
   if (!drone) return `Truck arrived at ${truckDest}. Mission complete.`;
-  const base = nameOf(drone.ids[0] as string);
+  const base = nameOf(drone.ids[0] ?? '');
   if (t < drone.start) return `Loading the drone at ${base}`;
   if (t >= drone.end) return `Drone back at ${base}. Mission complete.`;
   const { segment } = locate(drone, t);
-  const next = drone.ids[segment + 1] as string;
-  return segment + 1 === drone.ids.length - 1
+  const next = drone.ids[segment + 1];
+  return next === undefined || segment + 1 === drone.ids.length - 1
     ? `Drone returning to ${base}`
     : `Drone flying to ${nameOf(next)}`;
 }

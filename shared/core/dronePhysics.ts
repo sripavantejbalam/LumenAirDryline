@@ -76,21 +76,20 @@ export function planFlight(
   if (wind.speedKmh > drone.maxWindKmh) return aborted('WIND_LIMIT');
   if (payloadKg > drone.maxPayloadKg) return aborted('PAYLOAD_LIMIT');
 
-  const waypoints = [launch, ...stops, launch];
+  // Legs: launch → each stop in order → back to launch.
+  const destinations = [...stops, launch];
+  const lastStopIndex = stops.length - 1;
+  let from = launch;
   let km = 0;
   let minutes = 0;
   let deliveryMin = 0;
-  for (let i = 1; i < waypoints.length; i += 1) {
-    const leg = legPerformance(
-      waypoints[i - 1] as Coordinate,
-      waypoints[i] as Coordinate,
-      drone,
-      wind,
-    );
+  for (const [i, to] of destinations.entries()) {
+    const leg = legPerformance(from, to, drone, wind);
     if (leg.groundSpeedKmh === 0) return aborted('HEADWIND_STALL');
     km += leg.km;
     minutes += leg.minutes;
-    if (i === waypoints.length - 2) deliveryMin = minutes;
+    if (i === lastStopIndex) deliveryMin = minutes;
+    from = to;
   }
 
   const cruisePowerW = drone.whPerKm * drone.cruiseKmh;

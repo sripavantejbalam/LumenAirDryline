@@ -17,6 +17,7 @@ function bodyOf(req: VercelRequest): { body: unknown; bytes: number } | null {
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
@@ -30,6 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     bodyBytes: parsed.bytes,
     origin: header(req, 'origin'),
     host: header(req, 'x-forwarded-host') ?? header(req, 'host'),
+    contentType: header(req, 'content-type'),
   });
   res.status(result.status).json(result.body);
 }

@@ -6,6 +6,7 @@ import { createCache, type BoundedCache } from './cache.js';
 import { readConfig, type ServerConfig } from './config.js';
 import {
   createRateLimiter,
+  isJsonContentType,
   isSameOrigin,
   isWithinBodyLimit,
   newRequestId,
@@ -43,6 +44,8 @@ interface RequestContext {
   bodyBytes: number;
   origin?: string;
   host?: string;
+  /** Request Content-Type; when present it must be JSON (blocks form-encoded cross-site posts). */
+  contentType?: string;
 }
 
 type ErrorBody = { error: string; requestId: string };
@@ -101,6 +104,8 @@ export function createHandlers(overrides: Partial<HandlerDeps> = {}): Handlers {
       });
 
       if (!isWithinBodyLimit(ctx.bodyBytes)) return fail(413, 'Payload too large');
+      if (!isJsonContentType(ctx.contentType))
+        return fail(415, 'Content-Type must be application/json');
       if (!isSameOrigin(ctx.origin, ctx.host)) return fail(403, 'Cross-origin request rejected');
       if (!deps.limiter.allow(ctx.ip)) return fail(429, 'Rate limit exceeded');
 

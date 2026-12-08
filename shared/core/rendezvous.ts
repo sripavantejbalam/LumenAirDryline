@@ -34,11 +34,16 @@ export function orderStops(origin: Coordinate, stops: readonly RoadNode[]): Road
   let cursor = origin;
   while (remaining.length > 0) {
     let bestIdx = 0;
+    let bestKm = Infinity;
     remaining.forEach((n, i) => {
-      const best = remaining[bestIdx] as RoadNode;
-      if (haversineKm(cursor, n.position) < haversineKm(cursor, best.position)) bestIdx = i;
+      const km = haversineKm(cursor, n.position);
+      if (km < bestKm) {
+        bestKm = km;
+        bestIdx = i;
+      }
     });
-    const [next] = remaining.splice(bestIdx, 1) as [RoadNode];
+    const [next] = remaining.splice(bestIdx, 1);
+    if (!next) break;
     ordered.push(next);
     cursor = next.position;
   }
@@ -82,10 +87,12 @@ export function selectRendezvous(input: RendezvousInput): RendezvousPlan {
     totalEtaMin: null,
     candidatesEvaluated: 0,
   };
-  if (stops.length === 0) return hold;
+  const [firstStop] = stops;
+  if (!firstStop) return hold;
 
   const candidates = input.graph.nodes.filter((n) => n.kind === 'perimeter' && n.dry);
   let best: RendezvousPlan | null = null;
+  let bestEta = Infinity;
   let firstAbort: FlightPlan | null = null;
   for (const node of candidates) {
     const road = findRoute(input.graph, input.depotId, node.id, input.truck, input.blocked);
@@ -103,7 +110,8 @@ export function selectRendezvous(input: RendezvousInput): RendezvousPlan {
       continue;
     }
     const total = round(road.etaMin + LAUNCH_PREP_MIN + flight.deliveryMin);
-    if (!best || total < (best.totalEtaMin as number)) {
+    if (total < bestEta) {
+      bestEta = total;
       best = {
         deliveryMode: 'hybrid',
         rendezvousNodeId: node.id,
@@ -116,9 +124,9 @@ export function selectRendezvous(input: RendezvousInput): RendezvousPlan {
     }
   }
 
-  const roadOrder = orderStops(byId.get(input.depotId)?.position ?? stops[0]!.position, stops);
+  const roadOrder = orderStops(byId.get(input.depotId)?.position ?? firstStop.position, stops);
   const direct = truckDirect(input, roadOrder);
-  if (direct && (!best || direct.etaMin < (best.totalEtaMin as number))) {
+  if (direct && direct.etaMin < bestEta) {
     return {
       deliveryMode: 'truck-only',
       rendezvousNodeId: null,

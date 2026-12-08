@@ -24,12 +24,11 @@ export function weatherSummary(w: WeatherAssessment): StepSummary {
 
 /** Deterministic one-line summary of truck reachability. */
 export function fleetSummary(f: FleetStatus, scenario: Scenario): StepSummary {
-  if (f.perimeters.length === 0) {
+  const [first, ...rest] = f.perimeters;
+  if (!first) {
     return { status: 'warning', summary: `${f.truckId} cannot reach any dry perimeter node.` };
   }
-  const fastest = [...f.perimeters].sort(
-    (a, b) => a.etaMin - b.etaMin,
-  )[0] as FleetStatus['perimeters'][number];
+  const fastest = rest.reduce((min, p) => (p.etaMin < min.etaMin ? p : min), first);
   return {
     status: 'ok',
     summary: `${f.truckId} (wading ≤ ${f.maxWadingDepthM} m) reaches ${f.perimeters.length} dry perimeter node(s); fastest is ${nameOf(scenario, fastest.nodeId)} in ${fastest.etaMin} min.`,
